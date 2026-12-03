@@ -87,12 +87,16 @@
   /* ------------------------------------------------------------------
      ESTRUCTURA: header, footer, toggles
      ------------------------------------------------------------------ */
+  /* Nombre del sitio: se cambia solo acá */
+  const SITE = { name: 'Cuaderno', tagline: 'DE GUITARRA' };
+  G.SITE = SITE;
   const ROOT = document.body.dataset.root || '';
   const SECTION = document.body.dataset.section || '';
   const NAV = [
     ['inicio', 'Inicio', 'index.html'],
     ['clases', 'Clases', 'clases/index.html'],
     ['teoria', 'Teoría', 'teoria/index.html'],
+    ['guitarristas', 'Guitarristas', 'guitarristas/index.html'],
     ['practica', 'Práctica', 'practica/index.html'],
     ['herramientas', 'Herramientas', 'herramientas/index.html'],
   ];
@@ -100,22 +104,30 @@
     ${[3, 7, 11, 15, 19, 23].map((x) => `<line x1="${x}" y1="5" x2="${x}" y2="28" stroke="currentColor" stroke-width="1.3"/>`).join('')}
     ${[12, 19, 26].map((y) => `<line x1="3" y1="${y}" x2="23" y2="${y}" stroke="currentColor" stroke-width="1" opacity=".55"/>`).join('')}
     <circle cx="11" cy="15.5" r="2.6" fill="#C4502A"/></svg>`;
-  const brand = `<a class="brand" href="${ROOT}index.html">${LOGO}<span class="brand-name">Yael<small>CUADERNO DE GUITARRA</small></span></a>`;
+  const brand = `<a class="brand" href="${ROOT}index.html">${LOGO}<span class="brand-name">${SITE.name}<small>${SITE.tagline}</small></span></a>`;
 
   function buildShell() {
     const header = h('header', { class: 'site-header' });
     header.innerHTML = `<div class="wrap hdr">${brand}
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="hdr-menu"><span class="menu-ico" aria-hidden="true"></span>Menú</button>
+      <div class="hdr-menu" id="hdr-menu">
       <nav class="main-nav" aria-label="Secciones">${NAV.map(([k, label, href]) =>
-        `<a href="${ROOT}${href}" class="${k === SECTION ? 'active' : ''}">${label}</a>`).join('')}</nav>
+        `<a href="${ROOT}${href}" class="${k === SECTION ? 'active' : ''}"${k === SECTION ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
       <div class="hdr-tools">
         <span class="seg-label">Notas</span>
         <div class="seg" role="group" aria-label="Nombres de notas">
           <button data-names="es">Do Re Mi</button><button data-names="en">C D E</button>
         </div>
         <div class="seg" role="group" aria-label="Alteraciones">
-          <button data-acc="sharp" title="Sostenidos">♯</button><button data-acc="flat" title="Bemoles">♭</button>
+          <button data-acc="sharp" title="Sostenidos" aria-label="Sostenidos">♯</button><button data-acc="flat" title="Bemoles" aria-label="Bemoles">♭</button>
         </div>
-      </div></div>`;
+      </div></div></div>`;
+    const menuBtn = $('.menu-btn', header);
+    menuBtn.addEventListener('click', () => {
+      const open = header.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', open);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && header.classList.contains('open')) { header.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.focus(); } });
     document.body.prepend(header);
 
     const footer = h('footer', { class: 'site-footer' });
@@ -195,7 +207,7 @@
     let s = `<svg class="fb-svg" style="min-width:${Math.round(W * 0.78)}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diapasón de guitarra">`;
     s += `<rect x="${lw + openW}" y="${boardTop}" width="${n * fw}" height="${boardBot - boardTop}" rx="4" fill="#3B2618"/>`;
     // inlays
-    [3, 5, 7, 9, 15, 17].forEach((f) => { if (f > o.start && f <= o.frets) s += `<circle cx="${xOf(f)}" cy="${(boardTop + boardBot) / 2}" r="5" fill="#E9DCC0" opacity=".22"/>`; });
+    [3, 5, 7, 9, 15, 17, 19, 21].forEach((f) => { if (f > o.start && f <= o.frets) s += `<circle cx="${xOf(f)}" cy="${(boardTop + boardBot) / 2}" r="5" fill="#E9DCC0" opacity=".22"/>`; });
     if (12 > o.start && 12 <= o.frets) {
       s += `<circle cx="${xOf(12)}" cy="${boardTop + (boardBot - boardTop) * 0.28}" r="5" fill="#E9DCC0" opacity=".22"/>`;
       s += `<circle cx="${xOf(12)}" cy="${boardTop + (boardBot - boardTop) * 0.72}" r="5" fill="#E9DCC0" opacity=".22"/>`;
@@ -216,6 +228,12 @@
       s += `<text x="16" y="${y + 4}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#3A2E22">${sn}ª</text>`;
       s += `<line x1="${lw + 4}" y1="${y}" x2="${W - 10}" y2="${y}" stroke="#E9DCC0" stroke-width="${0.8 + (sn - 1) * 0.36}"/>`;
     });
+    // marco de la zona elegida (posición de escala, forma, etc.)
+    if (o.box) {
+      const bx = (f) => (f <= 0 ? lw + 2 : lw + openW + (f - o.start - 1) * fw);
+      const x1 = bx(Math.max(o.box.lo, o.start === 0 ? 0 : o.start + 1)), x2 = lw + openW + (Math.min(o.box.hi, o.frets) - o.start) * fw;
+      s += `<rect x="${x1 + 2}" y="${boardTop - 7}" width="${x2 - x1 - 4}" height="${boardBot - boardTop + 14}" rx="12" fill="rgba(224,123,58,.10)" stroke="#E07B3A" stroke-width="2.5"/>`;
+    }
     // posiciones
     const frets = [];
     if (o.start === 0) frets.push(0);
@@ -240,21 +258,54 @@
           <rect x="${x - cw / 2}" y="${y - sg / 2}" width="${cw}" height="${sg}" fill="transparent"/>
           <circle class="fb-hover" cx="${x}" cy="${y}" r="12.5" fill="none" stroke="#E07B3A" stroke-width="2"/>`;
         if (mark) {
-          const fill = { root: '#C4502A', n: '#F4EBD9', good: '#4F7A3A', bad: '#B23A2A', cur: '#E07B3A', faint: 'rgba(244,235,217,.25)' }[mark];
-          const tc = mark === 'n' ? '#1A1410' : '#fff';
+          const fill = { root: '#C4502A', n: '#F4EBD9', good: '#4F7A3A', bad: '#B23A2A', cur: '#E07B3A', faint: 'rgba(244,235,217,.25)',
+            third: '#D4A155', fifth: '#557039', blue: '#4E6E8E', dim: 'rgba(244,235,217,.14)' }[mark];
+          const tc = mark === 'n' || mark === 'third' ? '#1A1410' : mark === 'dim' ? 'rgba(244,235,217,.5)' : '#fff';
           const fs = label.length > 3 ? 9.5 : label.length > 2 ? 10.5 : 12;
-          s += `<circle cx="${x}" cy="${y}" r="12.5" fill="${fill}" stroke="${mark === 'n' ? '#1A1410' : 'none'}" stroke-width="1"/>`;
+          s += `<g class="mk mk-${mark}"><circle cx="${x}" cy="${y}" r="${mark === 'dim' ? 11 : 12.5}" fill="${fill}" stroke="${mark === 'n' ? '#1A1410' : 'none'}" stroke-width="1"/>`;
           if (label) s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Geist, sans-serif" font-weight="700" font-size="${fs}" fill="${tc}">${label}</text>`;
+          s += `</g>`;
         } else if (o.show === 'all') {
-          const lab = G.pcName(pc);
-          s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Geist, sans-serif" font-weight="600" font-size="${lab.length > 3 ? 9 : 10.5}" fill="#E9DCC0" opacity=".62">${lab}</text>`;
+          // con una nota elegida (buscador), el resto queda atenuado
+          const lab = G.pcName(pc), filtered = o.notes && o.notes.length;
+          s += `<text class="${filtered ? 'mk-dim' : ''}" x="${x}" y="${y + 4}" text-anchor="middle" font-family="Geist, sans-serif" font-weight="600" font-size="${lab.length > 3 ? 9 : 10.5}" fill="#E9DCC0" opacity="${filtered ? '.28' : '.62'}">${lab}</text>`;
         }
         s += `</g>`;
       });
     });
+    // cursor de teclado (se ve solo al enfocar el diapasón con Tab)
+    if (!o.kb || !o.strings.includes(o.kb.s) || !frets.includes(o.kb.f)) o.kb = { s: o.strings[0], f: frets[0] };
+    s += `<circle class="kb-cursor" cx="${xOf(o.kb.f)}" cy="${yOf(o.strings.indexOf(o.kb.s))}" r="16" fill="none" stroke="#E07B3A" stroke-width="3"/>`;
     s += `</svg>`;
+    const hadFocus = scroll.contains(document.activeElement);
     scroll.innerHTML = s;
     const svg = scroll.firstChild;
+    svg.setAttribute('tabindex', '0');
+    svg.setAttribute('role', 'group');
+    svg.setAttribute('aria-label', 'Diapasón. Flechas: moverse por cuerdas y trastes. Enter: escuchar la nota.');
+    if (hadFocus) svg.focus({ preventScroll: true });
+    let live = $('.sr-only', el);
+    if (!live) { live = h('span', { class: 'sr-only', 'aria-live': 'polite' }); el.append(live); }
+    svg.addEventListener('keydown', (e) => {
+      let cs = o.kb.s, cf = o.kb.f;
+      const si = o.strings.indexOf(cs), fi = frets.indexOf(cf);
+      if (e.key === 'ArrowUp') cs = o.strings[Math.max(0, si - 1)];
+      else if (e.key === 'ArrowDown') cs = o.strings[Math.min(o.strings.length - 1, si + 1)];
+      else if (e.key === 'ArrowLeft') cf = frets[Math.max(0, fi - 1)];
+      else if (e.key === 'ArrowRight') cf = frets[Math.min(frets.length - 1, fi + 1)];
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const g = svg.querySelector(`.fb-pos[data-s="${cs}"][data-f="${cf}"]`);
+        if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return;
+      } else return;
+      e.preventDefault();
+      o.kb = { s: cs, f: cf };
+      const c = svg.querySelector('.kb-cursor');
+      c.setAttribute('cx', xOf(cf)); c.setAttribute('cy', yOf(o.strings.indexOf(cs)));
+      c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      live.textContent = `${G.pcName((STR[cs] + cf) % 12)}, ${cs}ª cuerda, ${cf === 0 ? 'al aire' : 'traste ' + cf}`;
+    });
     svg.addEventListener('click', (e) => {
       const g = e.target.closest('.fb-pos');
       if (!g) return;
@@ -443,7 +494,7 @@
     const score = h('div', { class: 'game-score mt-2' }, `0 de ${data.length} respondidas`);
     data.forEach((item, qi) => {
       const q = h('div', { class: 'quiz-q' });
-      q.innerHTML = `<h4><span>${String(qi + 1).padStart(2, '0')}</span>${item.q}</h4>
+      q.innerHTML = `<h3 class="h4"><span>${String(qi + 1).padStart(2, '0')}</span>${item.q}</h3>
         <div class="answers">${item.opts.map((o, i) => `<button class="answer" type="button" data-i="${i}">${o}</button>`).join('')}</div>
         <div class="feedback"></div>`;
       q.addEventListener('click', (e) => {
@@ -545,27 +596,56 @@
 
   /* ------------------------------------------------------------------
      JUEGO: Reconocé el intervalo   data-game="intervalos" data-set="2M,3M,4J,5J,8J"
+     El alumno puede elegir qué intervalos entran y la dirección; la elección se recuerda.
      ------------------------------------------------------------------ */
   const INTERVALS = {
     '2m': ['2ª menor', 1], '2M': ['2ª mayor', 2], '3m': ['3ª menor', 3], '3M': ['3ª mayor', 4],
-    '4J': ['4ª justa', 5], '5J': ['5ª justa', 7], '6M': ['6ª mayor', 9], '7M': ['7ª mayor', 11], '8J': ['8ª justa', 12],
+    '4J': ['4ª justa', 5], '4A': ['Tritono', 6], '5J': ['5ª justa', 7], '6m': ['6ª menor', 8], '6M': ['6ª mayor', 9],
+    '7m': ['7ª menor', 10], '7M': ['7ª mayor', 11], '8J': ['8ª justa', 12],
   };
   G.INTERVALS = INTERVALS;
+  const pickRandom = (a) => a[Math.floor(Math.random() * a.length)];
   function gameIntervals(el) {
-    const set = (el.dataset.set || '2M,3M,4J,5J,8J').split(',');
+    const store = 'g-juego-int:' + (el.dataset.set || '');
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(store)); } catch (e) { /* sin preferencia guardada */ }
+    let set = (saved && saved.set) || (el.dataset.set || '2M,3M,4J,5J,8J').split(',');
+    let dir = (saved && saved.dir) || 'up';
     let cur = null, ok = 0, total = 0;
-    el.innerHTML = `<div class="row"><button class="btn" data-a="new">▶ Nueva pregunta</button><button class="btn btn-ghost" data-a="rep">↻ Repetir</button>
+    el.innerHTML = `<details class="game-config"><summary>Elegir intervalos y dirección</summary>
+        <div class="row mt-1"><div class="seg chips-iv multi" role="group" aria-label="Intervalos del juego">${Object.keys(INTERVALS).map((k) => `<button type="button" data-iv="${k}">${INTERVALS[k][0]}</button>`).join('')}</div></div>
+        <div class="row mt-1"><span class="widget-title">Dirección</span><div class="seg" role="group" aria-label="Dirección">
+          <button type="button" data-dir="up">Ascendente</button><button type="button" data-dir="down">Descendente</button><button type="button" data-dir="mix">Al azar</button></div></div>
+      </details>
+      <div class="row mt-1"><button class="btn" data-a="new">▶ Nueva pregunta</button><button class="btn btn-ghost" data-a="rep">↻ Repetir</button>
       <span class="game-score">Aciertos: 0 / 0</span></div>
-      <div class="answers">${set.map((k) => `<button class="answer" data-k="${k}">${INTERVALS[k][0]}</button>`).join('')}</div>
+      <div class="answers"></div>
       <div class="feedback muted">Suenan dos notas separadas y después juntas. ¿Qué intervalo es?</div>`;
-    const fb = $('.feedback', el), sc = $('.game-score', el);
-    const playCur = () => { const n = [cur.r, cur.r + INTERVALS[cur.k][1]]; G.seq(n, 0.75); G.together(n, { when: 1.7 }); };
+    const fb = $('.feedback', el), sc = $('.game-score', el), ans = $('.answers', el);
+    const order = Object.keys(INTERVALS);
+    const paint = () => {
+      set = order.filter((k) => set.includes(k));
+      $$('[data-iv]', el).forEach((b) => b.setAttribute('aria-pressed', set.includes(b.dataset.iv)));
+      $$('[data-dir]', el).forEach((b) => b.setAttribute('aria-pressed', b.dataset.dir === dir));
+      ans.innerHTML = set.map((k) => `<button class="answer" data-k="${k}">${INTERVALS[k][0]}</button>`).join('');
+      localStorage.setItem(store, JSON.stringify({ set, dir }));
+      cur = null;
+    };
+    const notes = () => { const st = INTERVALS[cur.k][1]; return cur.down ? [cur.r + st, cur.r] : [cur.r, cur.r + st]; };
+    const playCur = () => { const n = notes(); G.seq(n, 0.75); G.together(n, { when: 1.7 }); };
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.iv) {
+        const k = b.dataset.iv;
+        if (set.includes(k)) { if (set.length > 2) set = set.filter((x) => x !== k); else { fb.className = 'feedback muted'; fb.textContent = 'Dejá al menos dos intervalos.'; return; } }
+        else set = [...set, k];
+        return paint();
+      }
+      if (b.dataset.dir) { dir = b.dataset.dir; return paint(); }
       if (b.dataset.a === 'new') {
-        cur = { r: 45 + Math.floor(Math.random() * 10), k: set[Math.floor(Math.random() * set.length)], answered: false };
+        cur = { r: 45 + Math.floor(Math.random() * 10), k: pickRandom(set), down: dir === 'down' || (dir === 'mix' && Math.random() < 0.5), answered: false };
         $$('.answer', el).forEach((x) => { x.className = 'answer'; x.disabled = false; });
-        fb.className = 'feedback muted'; fb.textContent = 'Escuchá…';
+        fb.className = 'feedback muted'; fb.textContent = cur.down ? 'Escuchá… (descendente)' : 'Escuchá…';
         playCur();
       } else if (b.dataset.a === 'rep') { if (cur) playCur(); }
       else if (b.dataset.k) {
@@ -576,12 +656,110 @@
         if (right) ok++;
         $$('.answer', el).forEach((x) => { x.disabled = true; if (x.dataset.k === cur.k) x.classList.add('right'); });
         if (!right) b.classList.add('wrong');
-        const st = INTERVALS[cur.k][1];
+        const st = INTERVALS[cur.k][1], [a, z] = notes();
         fb.className = 'feedback ' + (right ? 'right' : 'wrong');
-        fb.innerHTML = `${right ? 'Correcto.' : 'Incorrecto.'} Era una <b>${INTERVALS[cur.k][0]}</b> (${st} semitonos): ${G.pcName(cur.r % 12)} → ${G.pcName((cur.r + st) % 12)}.`;
+        fb.innerHTML = `${right ? 'Correcto.' : 'Incorrecto.'} Era: <b>${INTERVALS[cur.k][0]}</b> (${st} semitonos), ${cur.down ? 'descendente' : 'ascendente'}: ${G.pcName(a % 12)} → ${G.pcName(z % 12)}.`;
         sc.textContent = `Aciertos: ${ok} / ${total}`;
       }
     });
+    paint();
+  }
+
+  /* ------------------------------------------------------------------
+     JUEGO: ¿Qué acorde es?   data-game="acordes" data-set="maj,min"
+     ------------------------------------------------------------------ */
+  const TRIADS = { maj: ['Mayor', [0, 4, 7]], min: ['Menor', [0, 3, 7]], dim: ['Disminuido', [0, 3, 6]], aug: ['Aumentado', [0, 4, 8]] };
+  function gameChords(el) {
+    const store = 'g-juego-acordes';
+    let set = (localStorage.getItem(store) || el.dataset.set || 'maj,min').split(',');
+    let cur = null, ok = 0, total = 0;
+    el.innerHTML = `<div class="row"><span class="widget-title">Tipos</span><div class="seg" role="group" aria-label="Tipos de acorde">${Object.keys(TRIADS).map((k) => `<button type="button" data-q="${k}">${TRIADS[k][0]}</button>`).join('')}</div></div>
+      <div class="row mt-1"><button class="btn" data-a="new">▶ Nuevo acorde</button><button class="btn btn-ghost" data-a="rep">↻ Repetir</button>
+      <span class="game-score">Aciertos: 0 / 0</span></div>
+      <div class="answers"></div>
+      <div class="feedback muted">Suena el acorde nota por nota y después junto. ¿De qué tipo es?</div>`;
+    const fb = $('.feedback', el), sc = $('.game-score', el), ans = $('.answers', el);
+    const paint = () => {
+      set = Object.keys(TRIADS).filter((k) => set.includes(k));
+      $$('[data-q]', el).forEach((b) => b.setAttribute('aria-pressed', set.includes(b.dataset.q)));
+      ans.innerHTML = set.map((k) => `<button class="answer" data-k="${k}">${TRIADS[k][0]}</button>`).join('');
+      localStorage.setItem(store, set.join(','));
+      cur = null;
+    };
+    const mids = () => TRIADS[cur.k][1].map((x) => cur.r + x);
+    const playCur = () => { const m = mids(); G.seq(m, 0.45); G.strum(m, { when: 1.5, spread: 0.03 }); };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.q) {
+        const k = b.dataset.q;
+        if (set.includes(k)) { if (set.length > 2) set = set.filter((x) => x !== k); else { fb.className = 'feedback muted'; fb.textContent = 'Dejá al menos dos tipos.'; return; } }
+        else set = [...set, k];
+        return paint();
+      }
+      if (b.dataset.a === 'new') {
+        cur = { r: 45 + Math.floor(Math.random() * 12), k: pickRandom(set), answered: false };
+        $$('.answer', el).forEach((x) => { x.className = 'answer'; x.disabled = false; });
+        fb.className = 'feedback muted'; fb.textContent = 'Escuchá…';
+        playCur();
+      } else if (b.dataset.a === 'rep') { if (cur) playCur(); }
+      else if (b.dataset.k) {
+        if (!cur) { fb.textContent = 'Primero tocá “Nuevo acorde”.'; return; }
+        if (cur.answered) return;
+        cur.answered = true; total++;
+        const right = b.dataset.k === cur.k;
+        if (right) ok++;
+        $$('.answer', el).forEach((x) => { x.disabled = true; if (x.dataset.k === cur.k) x.classList.add('right'); });
+        if (!right) b.classList.add('wrong');
+        fb.className = 'feedback ' + (right ? 'right' : 'wrong');
+        fb.innerHTML = `${right ? 'Correcto.' : 'Incorrecto.'} Era un acorde <b>${TRIADS[cur.k][0].toLowerCase()}</b>: ${mids().map((m) => G.pcName(m % 12)).join(' – ')}.`;
+        sc.textContent = `Aciertos: ${ok} / ${total}`;
+      }
+    });
+    paint();
+  }
+
+  /* ------------------------------------------------------------------
+     JUEGO: Tocá la nota (con micrófono)   data-game="toca-nota"
+     ------------------------------------------------------------------ */
+  function gamePlayNote(el) {
+    let target = null, ok = 0, hits = 0, onlyNatural = true, wait = false;
+    el.innerHTML = `<div class="row" style="justify-content:space-between">
+        <div class="row"><button class="btn" data-a="mic" type="button">Activar micrófono</button>
+        <div class="seg" role="group" aria-label="Notas"><button type="button" data-n="nat" aria-pressed="true">Naturales</button><button type="button" data-n="all" aria-pressed="false">Las 12</button></div></div>
+        <span class="game-score">Aciertos: 0</span></div>
+      <div class="play-target mt-2"><span class="muted small">Tocá en tu guitarra:</span><b class="pt-note">—</b><span class="pt-heard small muted"></span></div>
+      <div class="feedback muted">Activá el micrófono. Va a aparecer una nota: tocala en cualquier cuerda y traste.</div>`;
+    const fb = $('.feedback', el), sc = $('.game-score', el), note = $('.pt-note', el), heard = $('.pt-heard', el), mic = $('[data-a="mic"]', el);
+    const NAT = [0, 2, 4, 5, 7, 9, 11];
+    const next = () => {
+      let pc;
+      do pc = onlyNatural ? pickRandom(NAT) : Math.floor(Math.random() * 12); while (pc === target);
+      target = pc; hits = 0; wait = false;
+      note.textContent = G.pcName(pc);
+      fb.className = 'feedback muted'; fb.textContent = 'Escuchando…';
+    };
+    const onPitch = (r) => {
+      if (!r || wait) { if (!r) heard.textContent = ''; return; }
+      const pc = r.midi % 12;
+      heard.textContent = `Escucho: ${G.pcName(pc)}`;
+      if (pc === target && Math.abs(r.cents) < 35) {
+        if (++hits >= 6) {
+          wait = true; ok++;
+          sc.textContent = `Aciertos: ${ok}`;
+          fb.className = 'feedback right'; fb.textContent = `Correcto: ${G.pcName(target)}.`;
+          setTimeout(next, 1100);
+        }
+      } else hits = 0;
+    };
+    el.addEventListener('click', async (e) => {
+      const n = e.target.closest('[data-n]');
+      if (n) { onlyNatural = n.dataset.n === 'nat'; $$('[data-n]', el).forEach((b) => b.setAttribute('aria-pressed', b === n)); if (G.mic.running) next(); return; }
+      if (!e.target.closest('[data-a="mic"]')) return;
+      if (G.mic.running) { G.mic.stop(); mic.textContent = 'Activar micrófono'; note.textContent = '—'; heard.textContent = ''; fb.className = 'feedback muted'; fb.textContent = 'Micrófono apagado.'; return; }
+      try { await G.mic.start(onPitch); mic.textContent = 'Apagar micrófono'; next(); }
+      catch (err) { fb.className = 'feedback wrong'; fb.textContent = 'No se pudo usar el micrófono. Revisá que el navegador tenga permiso para usarlo.'; }
+    });
+    document.addEventListener('g:names', () => { if (target !== null && G.mic.running) note.textContent = G.pcName(target); });
   }
 
   /* ------------------------------------------------------------------
@@ -761,14 +939,120 @@
   };
 
   /* ------------------------------------------------------------------
-     AFINACIÓN DE REFERENCIA   data-tuner
+     AFINADOR (micrófono + notas de referencia)   data-tuner
      ------------------------------------------------------------------ */
+  /* Detección de altura con el micrófono (YIN simplificado).
+     G.mic.start(cb) llama a cb({ freq, midi, cents }) o cb(null) en silencio; G.mic.stop() corta.
+     El audio se analiza en el dispositivo: no se graba ni se envía. */
+  G.mic = (() => {
+    let ctx = null, stream = null, an = null, raf = 0, buf = null, cb = null, hist = [];
+    const detect = (b, sr) => {
+      let rms = 0;
+      for (let i = 0; i < b.length; i++) rms += b[i] * b[i];
+      if (Math.sqrt(rms / b.length) < 0.008) return -1;
+      const minT = Math.floor(sr / 1000), maxT = Math.floor(sr / 60), W = b.length - maxT;
+      const d = new Float32Array(maxT + 1);
+      for (let t = minT; t <= maxT; t++) {
+        let s = 0;
+        for (let i = 0; i < W; i++) { const x = b[i] - b[i + t]; s += x * x; }
+        d[t] = s;
+      }
+      // diferencia normalizada acumulada
+      let run = 0, best = -1;
+      const n = new Float32Array(maxT + 1);
+      for (let t = minT; t <= maxT; t++) { run += d[t]; n[t] = run ? (d[t] * (t - minT + 1)) / run : 1; }
+      for (let t = minT + 1; t < maxT; t++) {
+        if (n[t] < 0.15) { while (t + 1 < maxT && n[t + 1] < n[t]) t++; best = t; break; }
+      }
+      if (best < 0) return -1;
+      const a = n[best - 1], c = n[best], e = n[best + 1];
+      const shift = (a - e) / (2 * (a - 2 * c + e)) || 0;
+      return sr / (best + (Math.abs(shift) < 1 ? shift : 0));
+    };
+    let tick = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      if (tick++ % 2) return; // ~30 lecturas por segundo alcanzan y cuidan la batería
+      an.getFloatTimeDomainData(buf);
+      const f = detect(buf, ctx.sampleRate);
+      if (f <= 0 || f > 1200) { hist = []; cb && cb(null); return; }
+      hist.push(f); if (hist.length > 5) hist.shift();
+      const med = [...hist].sort((x, y) => x - y)[Math.floor(hist.length / 2)];
+      const midi = Math.round(69 + 12 * Math.log2(med / 440));
+      cb && cb({ freq: med, midi, cents: 1200 * Math.log2(med / (440 * Math.pow(2, (midi - 69) / 12))) });
+    };
+    return {
+      async start(fn) {
+        cb = fn;
+        if (raf) return;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        an = ctx.createAnalyser(); an.fftSize = 2048;
+        buf = new Float32Array(an.fftSize);
+        ctx.createMediaStreamSource(stream).connect(an);
+        loop();
+      },
+      stop() {
+        cancelAnimationFrame(raf); raf = 0; hist = [];
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        if (ctx) ctx.close();
+        stream = ctx = an = null;
+      },
+      get running() { return !!raf; },
+      detect, // expuesto para pruebas y para futuros juegos que escuchen lo que toca el alumno
+    };
+  })();
+
   G.tuner = (el) => {
     const list = [6, 5, 4, 3, 2, 1];
-    el.innerHTML = `<div class="note-row" style="grid-template-columns:repeat(6,minmax(0,1fr))">${list.map((s) => `<button class="note-btn" data-s="${s}">
+    el.innerHTML = `<div class="tuner-mic">
+        <div class="widget-head"><span class="widget-title">Afinador con micrófono</span><button class="btn btn-sm" data-a="mic" type="button">Activar micrófono</button></div>
+        <div class="tm-body">
+          <svg class="tm-gauge" viewBox="0 -4 240 136" aria-hidden="true">
+            <path d="M 24 120 A 96 96 0 0 1 216 120" fill="none" stroke="rgba(58,46,34,.18)" stroke-width="12" stroke-linecap="round"/>
+            <path class="tm-ok" d="M 110 24.5 A 96 96 0 0 1 130 24.5" fill="none" stroke="#557039" stroke-width="12"/>
+            ${[-50, -25, 0, 25, 50].map((c) => { const a = (c / 50) * 70 * Math.PI / 180; return `<text x="${120 + 117 * Math.sin(a)}" y="${124 - 117 * Math.cos(a)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#6B5A47">${c > 0 ? '+' + c : c}</text>`; }).join('')}
+            <line class="tm-needle" x1="120" y1="120" x2="120" y2="36" stroke="#1A1410" stroke-width="3" stroke-linecap="round" style="transform-origin:120px 120px"/>
+            <circle cx="120" cy="120" r="7" fill="#1A1410"/>
+          </svg>
+          <div class="tm-read">
+            <div class="tm-note">—</div>
+            <div class="tm-hint small">Activá el micrófono y tocá una cuerda al aire.</div>
+            <div class="tm-hz small mono muted"></div>
+          </div>
+        </div>
+        <p class="small muted mt-1">Afiná en un lugar silencioso y tocá una cuerda por vez.</p>
+      </div>
+      <div class="widget-title mt-3">Notas de referencia</div>
+      <div class="note-row mt-1" style="grid-template-columns:repeat(6,minmax(0,1fr))">${list.map((s) => `<button class="note-btn" data-s="${s}">
         <span class="es">${s}ª cuerda</span><span class="en" data-pc="${STR[s] % 12}"></span><span class="hint">${s === 6 ? 'la más gruesa' : s === 1 ? 'la más fina' : ''}</span></button>`).join('')}</div>
       <div class="row mt-2"><label class="small row" style="gap:6px"><input type="checkbox" class="rep"> Repetir la nota (para afinar de oído)</label>
       <button class="btn btn-sm btn-ghost" data-a="strum">Rasguear al aire</button></div>`;
+    const micBtn = $('[data-a="mic"]', el), needle = $('.tm-needle', el), noteEl = $('.tm-note', el), hint = $('.tm-hint', el), hz = $('.tm-hz', el);
+    const show = (r) => {
+      if (!r) { el.classList.remove('tm-in'); return; }
+      // cuerda al aire más cercana
+      let best = 6;
+      for (let s = 1; s <= 6; s++) if (Math.abs(r.freq - G.midiToFreq(STR[s])) < Math.abs(r.freq - G.midiToFreq(STR[best]))) best = s;
+      const c = Math.max(-50, Math.min(50, r.cents));
+      needle.style.transform = `rotate(${(c / 50) * 70}deg)`;
+      noteEl.textContent = G.pcName(r.midi % 12) + (Math.floor(r.midi / 12) - 1);
+      const ok = Math.abs(r.cents) < 5;
+      el.classList.toggle('tm-in', ok);
+      const target = STR[best] === r.midi ? `${best}ª cuerda` : `más cerca de la ${best}ª cuerda (${G.pcName(STR[best] % 12)})`;
+      hint.textContent = ok ? `Afinada · ${target}` : r.cents < 0 ? `Baja ${Math.round(-r.cents)} cents: tensá un poco la cuerda · ${target}` : `Alta ${Math.round(r.cents)} cents: aflojá un poco la cuerda · ${target}`;
+      hz.textContent = `${r.freq.toFixed(1)} Hz`;
+    };
+    micBtn.addEventListener('click', async () => {
+      if (G.mic.running) { G.mic.stop(); micBtn.textContent = 'Activar micrófono'; noteEl.textContent = '—'; hint.textContent = 'Micrófono apagado.'; hz.textContent = ''; needle.style.transform = ''; return; }
+      try {
+        await G.mic.start(show);
+        micBtn.textContent = 'Apagar micrófono';
+        hint.textContent = 'Escuchando… tocá una cuerda al aire.';
+      } catch (err) {
+        hint.textContent = 'No se pudo usar el micrófono. Revisá que el navegador tenga permiso para usarlo.';
+      }
+    });
     const names = () => $$('[data-pc]', el).forEach((x) => (x.textContent = G.pcName(+x.dataset.pc)));
     names(); document.addEventListener('g:names', names);
     let timer = null, active = null;
@@ -904,6 +1188,111 @@
   }
 
   /* ------------------------------------------------------------------
+     MARCAR COMO VISTO: cada alumno marca clases, temas y análisis.
+     Se guarda en el navegador de cada uno (localStorage), no se comparte.
+     ------------------------------------------------------------------ */
+  const DONE = 'g-visto:';
+  const BASE = new URL(ROOT || './', location.href).pathname;
+  const pageKey = (path) => decodeURIComponent(path).replace(BASE, '');
+  G.isDone = (k) => localStorage.getItem(DONE + k) === '1';
+  const isMarkable = (k) => /^(clases\/clase-[^/]+|teoria\/(?!index)[^/]+|guitarristas\/(?!index)[^/]+)\.html$/.test(k);
+  function doneControls() {
+    const here = pageKey(location.pathname);
+    if (isMarkable(here)) {
+      const word = here.startsWith('clases/') ? 'vista' : 'visto';
+      const what = here.startsWith('clases/') ? 'esta clase' : here.startsWith('teoria/') ? 'este tema' : 'este análisis';
+      const btns = [];
+      const paint = () => btns.forEach((b) => {
+        const on = G.isDone(here);
+        b.setAttribute('aria-pressed', on);
+        b.textContent = on ? `✓ Marcado como ${word}` : `Marcar ${what} como ${word}`;
+      });
+      const make = () => {
+        const b = h('button', { class: 'btn btn-sm done-btn', type: 'button' });
+        b.addEventListener('click', () => {
+          if (G.isDone(here)) localStorage.removeItem(DONE + here); else localStorage.setItem(DONE + here, '1');
+          paint();
+        });
+        btns.push(b);
+        return b;
+      };
+      const meta = $('.page-hero .meta-row');
+      if (meta) meta.append(make());
+      const pagerSec = $('.pager') && $('.pager').closest('section');
+      const end = h('div', { class: 'wrap done-end' });
+      end.innerHTML = `<p class="muted small">¿Terminaste ${what}? Marcalo para ver tu avance en el índice.</p>`;
+      end.append(make());
+      if (pagerSec) pagerSec.before(end); else ($('main') || document.body).append(end);
+      paint();
+    }
+    // avance en los índices y tarjetas
+    let total = 0, done = 0;
+    $$('a.card[href], .table td a[href]').forEach((a) => {
+      const k = pageKey(new URL(a.getAttribute('href'), location.href).pathname);
+      if (!isMarkable(k)) return;
+      if (a.classList.contains('card')) total++;
+      if (!G.isDone(k)) return;
+      if (a.classList.contains('card')) {
+        done++;
+        a.classList.add('is-done');
+        const body = $('.card-body', a);
+        if (body && !$('.done-badge', body)) body.prepend(h('span', { class: 'done-badge' }, '✓ ' + (k.startsWith('clases/') ? 'Vista' : 'Visto')));
+      } else {
+        const row = a.closest('tr');
+        if (row && !row.querySelector('.done-tick')) a.append(h('span', { class: 'done-tick', 'aria-label': 'vista' }, ' ✓'));
+      }
+    });
+    const hero = $('.page-hero .wrap');
+    if (hero && total >= 2 && /index\.html$|\/$/.test(location.pathname)) {
+      const p = h('p', { class: 'progress-note small' });
+      p.textContent = done ? `Marcaste ${done} de ${total} como ${SECTION === 'clases' ? 'vistas' : 'vistos'}.` : 'Al terminar cada página, marcala como vista al final: acá vas a ver tu avance.';
+      hero.append(p);
+    }
+  }
+
+  /* Botón para volver arriba en páginas largas */
+  function backToTop() {
+    const b = h('a', { class: 'to-top', href: '#top', 'aria-label': 'Volver arriba' }, '↑ Arriba');
+    document.body.id = document.body.id || 'top';
+    b.addEventListener('click', (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    document.body.append(b);
+    const check = () => b.classList.toggle('show', window.scrollY > window.innerHeight * 1.5 && document.documentElement.scrollHeight > window.innerHeight * 3);
+    window.addEventListener('scroll', check, { passive: true });
+    check();
+  }
+
+  /* ------------------------------------------------------------------
+     En pantallas chicas, los grupos de 5 o más opciones se muestran como
+     lista desplegable (el CSS decide cuál se ve). La lista maneja los mismos botones.
+     ------------------------------------------------------------------ */
+  function syncSelects() {
+    $$('main .seg').forEach((seg) => {
+      const btns = $$('button', seg);
+      if (btns.length < 5 || seg.classList.contains('multi') || !btns.every((b) => b.dataset.v !== undefined)) return;
+      seg.classList.add('has-select');
+      let sel = seg.nextElementSibling;
+      if (!sel || !sel.classList.contains('seg-select')) {
+        sel = h('select', { class: 'seg-select' });
+        const lab = seg.closest('.row, .widget-head, .widget-controls');
+        const t = lab && $('.widget-title', lab);
+        sel.setAttribute('aria-label', t ? t.textContent : 'Opción');
+        sel.addEventListener('change', () => { const b = btns.find((x) => x.dataset.v === sel.value) || $$('button', seg).find((x) => x.dataset.v === sel.value); if (b) b.click(); });
+        seg.after(sel);
+      }
+      const opts = btns.map((b) => `<option value="${b.dataset.v}">${b.textContent}</option>`).join('');
+      if (sel._opts !== opts) { sel.innerHTML = opts; sel._opts = opts; }
+      const on = btns.find((b) => b.getAttribute('aria-pressed') === 'true');
+      sel.value = on ? on.dataset.v : '';
+    });
+  }
+  let selTimer = 0;
+  const watchSelects = () => {
+    syncSelects();
+    new MutationObserver(() => { clearTimeout(selTimer); selTimer = setTimeout(syncSelects, 30); })
+      .observe(document.querySelector('main') || document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  };
+
+  /* ------------------------------------------------------------------
      Arranque
      ------------------------------------------------------------------ */
   function init() {
@@ -917,6 +1306,8 @@
     $$('[data-game="tono-semitono"]').forEach(gameToneSemi);
     $$('[data-game="encontra-nota"]').forEach(gameFindNote);
     $$('[data-game="intervalos"]').forEach(gameIntervals);
+    $$('[data-game="acordes"]').forEach(gameChords);
+    $$('[data-game="toca-nota"]').forEach(gamePlayNote);
     $$('[data-scale-builder]').forEach((el) => G.scaleBuilder(el));
     $$('[data-spider]').forEach((el) => G.spider(el));
     $$('[data-strum]').forEach((el) => G.strumPlayer(el));
@@ -930,6 +1321,9 @@
       $$('[data-name-pc]').forEach((x) => (x.textContent = G.pcName(+x.dataset.namePc)));
     });
     $$('[data-name-pc]').forEach((x) => (x.textContent = G.pcName(+x.dataset.namePc)));
+    watchSelects();
+    doneControls();
+    backToTop();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
