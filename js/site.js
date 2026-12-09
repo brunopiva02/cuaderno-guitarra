@@ -97,7 +97,6 @@
     ['clases', 'Clases', 'clases/index.html'],
     ['teoria', 'Teoría', 'teoria/index.html'],
     ['guitarristas', 'Guitarristas', 'guitarristas/index.html'],
-    ['practica', 'Práctica', 'practica/index.html'],
     ['herramientas', 'Herramientas', 'herramientas/index.html'],
   ];
   const LOGO = `<svg viewBox="0 0 26 30" aria-hidden="true"><rect x="2" y="2" width="22" height="3.4" rx="1" fill="#C4502A"/>
@@ -421,6 +420,9 @@
   const CHORDS = {
     Em: { name: 'Mi menor', frets: [0, 2, 2, 0, 0, 0], fingers: ['', '2', '3', '', '', ''] },
     Am: { name: 'La menor', frets: [-1, 0, 2, 2, 1, 0], fingers: ['', '', '2', '3', '1', ''] },
+    E: { name: 'Mi mayor', frets: [0, 2, 2, 1, 0, 0], fingers: ['', '2', '3', '1', '', ''] },
+    A: { name: 'La mayor', frets: [-1, 0, 2, 2, 2, 0], fingers: ['', '', '2', '1', '3', ''] },
+    D: { name: 'Re mayor', frets: [-1, -1, 0, 2, 3, 2], fingers: ['', '', '', '1', '3', '2'] },
   };
   G.CHORDS = CHORDS;
   G.chordMidis = (k) => CHORDS[k].frets.map((f, i) => (f < 0 ? null : STR[6 - i] + f)).filter((x) => x !== null);
@@ -456,6 +458,17 @@
      ------------------------------------------------------------------ */
   function bindPlay(btn) {
     btn.addEventListener('click', () => {
+      /* Acordes en secuencia: data-play="G2+D3+G3 A#2+F3+A#3" data-gap="seg por pulso" data-durs="1,1,1.5" */
+      if (btn.dataset.play.includes('+')) {
+        const groups = btn.dataset.play.split(/\s+/).map((g) => g.split('+').map(parseNote).filter((x) => x !== null));
+        const beat = +(btn.dataset.gap || 0.5);
+        const durs = (btn.dataset.durs || '').split(',').map(Number);
+        let t = 0;
+        groups.forEach((g, i) => { const d = (durs[i] || 1) * beat; G.strum(g, { when: t, spread: 0.012, dur: d * 0.92 }); t += d; });
+        btn.classList.add('is-playing');
+        setTimeout(() => btn.classList.remove('is-playing'), t * 1000 + 300);
+        return;
+      }
       const notes = btn.dataset.play.split(/\s+/).map(parseNote).filter((x) => x !== null);
       const how = btn.dataset.how || 'melodic';
       const gap = +(btn.dataset.gap || 0.55);
@@ -1079,72 +1092,37 @@
     criolla: {
       label: 'Guitarra criolla',
       parts: [
-        { n: 'Clavijero y clavijas', x: 150, y: 40, d: 'Cabeza abierta con rodillos donde se enrollan las cuerdas. Girando cada clavija se sube o se baja la tensión para afinar.' },
-        { n: 'Cejuela', x: 194, y: 73, d: 'Pieza ranurada al principio del diapasón que guía y separa las cuerdas. Desde acá se cuentan los trastes.' },
-        { n: 'Mástil, diapasón y trastes', x: 150, y: 190, d: 'Diapasón ancho y plano. Las barritas de metal dividen los trastes: cada traste es un semitono.' },
-        { n: 'Boca y roseta', x: 150, y: 352, d: 'Abertura por donde sale el sonido de la caja. La roseta decora y refuerza el borde.' },
-        { n: 'Caja de resonancia', x: 88, y: 472, d: 'Caja hueca de madera (tapa, aros y fondo) que amplifica la vibración de las cuerdas sin electricidad.' },
-        { n: 'Puente', x: 150, y: 470, d: 'Pieza pegada a la tapa donde se atan las cuerdas. Sobre él apoya el hueso (cejilla) que transmite la vibración a la caja.' },
+        { n: 'Clavijero y clavijas', x: 545, y: 150, d: 'Cabeza abierta con rodillos donde se enrollan las cuerdas. Girando cada clavija se sube o se baja la tensión para afinar.' },
+        { n: 'Cejuela', x: 485, y: 222, d: 'Pieza ranurada al principio del diapasón que guía y separa las cuerdas. Desde acá se cuentan los trastes.' },
+        { n: 'Mástil, diapasón y trastes', x: 395, y: 390, d: 'Diapasón ancho y plano. Las barritas de metal dividen los trastes: cada traste es un semitono.' },
+        { n: 'Boca y roseta', x: 372, y: 655, d: 'Abertura por donde sale el sonido de la caja. La roseta decora y refuerza el borde.' },
+        { n: 'Caja de resonancia', x: 250, y: 880, d: 'Caja hueca de madera (tapa, aros y fondo) que amplifica la vibración de las cuerdas sin electricidad.' },
+        { n: 'Puente', x: 470, y: 800, d: 'Pieza pegada a la tapa donde se atan las cuerdas. Sobre él apoya el hueso (cejilla) que transmite la vibración a la caja.' },
       ],
     },
     electrica: {
       label: 'Guitarra eléctrica',
       parts: [
-        { n: 'Clavijero', x: 168, y: 36, d: 'Las seis clavijas en línea. Mantienen las cuerdas de acero tensas y afinadas.' },
-        { n: 'Cejuela', x: 190, y: 73, d: 'Pieza ranurada al principio del diapasón que guía las cuerdas. Desde acá se cuentan los trastes.' },
-        { n: 'Mástil y diapasón con marcas', x: 150, y: 196, d: 'Más angosto que el de la criolla. Tiene marcas en los trastes 3, 5, 7, 9 y 12 para ubicarse.' },
-        { n: 'Pastillas (micrófonos)', x: 150, y: 392, d: 'Imanes con bobinas debajo de las cuerdas: convierten la vibración en señal eléctrica.' },
-        { n: 'Selector y perillas', x: 212, y: 470, d: 'El selector elige qué pastilla suena; las perillas controlan volumen y tono.' },
-        { n: 'Puente', x: 150, y: 492, d: 'Sostiene las cuerdas sobre el cuerpo y permite ajustar la altura y la afinación de cada una.' },
-        { n: 'Cuerpo sólido', x: 88, y: 470, d: 'Madera maciza, sin caja hueca: sin amplificador casi no suena. Los recortes (cutaways) dejan llegar a los trastes agudos.' },
-        { n: 'Entrada del cable (jack)', x: 236, y: 518, d: 'Donde se conecta el cable que va al amplificador.' },
+        { n: 'Clavijero', x: 640, y: 95, d: 'Las seis clavijas en línea. Mantienen las cuerdas de acero tensas y afinadas.' },
+        { n: 'Cejuela', x: 556, y: 200, d: 'Pieza ranurada al principio del diapasón que guía las cuerdas. Desde acá se cuentan los trastes.' },
+        { n: 'Mástil y diapasón con marcas', x: 450, y: 400, d: 'Más angosto que el de la criolla. Tiene marcas en los trastes 3, 5, 7, 9 y 12 para ubicarse.' },
+        { n: 'Pastillas (micrófonos)', x: 155, y: 745, d: 'Imanes con bobinas debajo de las cuerdas: convierten la vibración en señal eléctrica.' },
+        { n: 'Selector y perillas', x: 350, y: 870, d: 'El selector elige qué pastilla suena; las perillas controlan volumen y tono.' },
+        { n: 'Puente', x: 180, y: 930, d: 'Sostiene las cuerdas sobre el cuerpo y permite ajustar la altura y la afinación de cada una.' },
+        { n: 'Cuerpo sólido', x: 72, y: 860, d: 'Madera maciza, sin caja hueca: sin amplificador casi no suena. Los recortes (cutaways) dejan llegar a los trastes agudos.' },
+        { n: 'Entrada del cable (jack)', x: 290, y: 985, d: 'Donde se conecta el cable que va al amplificador.' },
       ],
     },
   };
-  function fretYs(nut, bridge, n) {
-    const L = bridge - nut; const ys = [];
-    for (let k = 1; k <= n; k++) ys.push(nut + L * (1 - Math.pow(2, -k / 12)));
-    return ys;
-  }
-  function svgCriolla() {
-    const nut = 74, bridge = 470;
-    let s = `<svg viewBox="0 0 300 560" class="anat-svg" role="img" aria-label="Guitarra criolla">`;
-    s += `<path d="M150 262 C 95 262 70 287 72 322 C 74 352 92 364 90 387 C 88 407 55 422 52 467 C 50 517 95 547 150 547 C 205 547 250 517 248 467 C 245 422 212 407 210 387 C 208 364 226 352 228 322 C 230 287 205 262 150 262 Z" fill="#D9A35F" stroke="#1A1410" stroke-width="3"/>`;
-    s += `<circle cx="150" cy="352" r="34" fill="none" stroke="#8E5A2B" stroke-width="5"/><circle cx="150" cy="352" r="27" fill="#2D1B0F"/>`;
-    s += `<path d="M128 72 L 123 14 Q 150 2 177 14 L 172 72 Z" fill="#3B2618" stroke="#1A1410" stroke-width="2.5"/>`;
-    s += `<rect x="136" y="20" width="9" height="42" rx="4" fill="#1A1410"/><rect x="155" y="20" width="9" height="42" rx="4" fill="#1A1410"/>`;
-    [26, 40, 54].forEach((y) => { s += `<rect x="111" y="${y - 3}" width="12" height="6" rx="2" fill="#E9DCC0" stroke="#1A1410"/><rect x="177" y="${y - 3}" width="12" height="6" rx="2" fill="#E9DCC0" stroke="#1A1410"/>`; });
-    s += `<rect x="133" y="${nut}" width="34" height="${272 - nut}" fill="#2D1B0F" stroke="#1A1410" stroke-width="2"/>`;
-    fretYs(nut, bridge, 12).forEach((y) => (s += `<line x1="133" y1="${y}" x2="167" y2="${y}" stroke="#B9A88C" stroke-width="1.6"/>`));
-    s += `<rect x="131" y="${nut - 5}" width="38" height="6" rx="1.5" fill="#F4EBD9" stroke="#1A1410" stroke-width="1"/>`;
-    s += `<rect x="110" y="${bridge - 8}" width="80" height="16" rx="4" fill="#3B2618"/><line x1="122" y1="${bridge - 3}" x2="178" y2="${bridge - 3}" stroke="#F4EBD9" stroke-width="2.5"/>`;
-    for (let i = 0; i < 6; i++) s += `<line x1="${137 + i * 5.2}" y1="${nut}" x2="${126 + i * 9.6}" y2="${bridge}" stroke="#F4EBD9" stroke-width="${0.6 + (5 - i) * 0.16}" opacity=".9"/>`;
-    return s;
-  }
-  function svgElectrica() {
-    const nut = 74, bridge = 492;
-    let s = `<svg viewBox="0 0 300 560" class="anat-svg" role="img" aria-label="Guitarra eléctrica">`;
-    s += `<path d="M118 300 C 100 266 70 262 66 300 C 62 335 82 352 76 382 C 68 412 48 440 54 482 C 62 532 110 550 150 550 C 190 550 238 532 246 482 C 252 440 232 412 224 382 C 218 352 240 330 238 296 C 234 262 205 258 182 290 Z" fill="#C4502A" stroke="#1A1410" stroke-width="3"/>`;
-    s += `<path d="M112 360 C 104 400 100 450 112 500 L 196 512 C 214 470 206 400 192 360 Z" fill="#F4EBD9" stroke="#1A1410" stroke-width="1.5"/>`;
-    s += `<path d="M137 72 L 134 18 Q 140 4 162 8 L 192 22 Q 198 36 182 42 L 164 72 Z" fill="#E8C68A" stroke="#1A1410" stroke-width="2.5"/>`;
-    [0, 1, 2, 3, 4, 5].forEach((i) => (s += `<circle cx="${143 + i * 7.5}" cy="${17 + i * 4}" r="3" fill="#E9DCC0" stroke="#1A1410"/>`));
-    s += `<rect x="136" y="${nut}" width="28" height="${330 - nut}" fill="#E8C68A" stroke="#1A1410" stroke-width="2"/>`;
-    const fy = fretYs(nut, bridge, 21).filter((y) => y < 330);
-    fy.forEach((y) => (s += `<line x1="136" y1="${y}" x2="164" y2="${y}" stroke="#8A7558" stroke-width="1.4"/>`));
-    const mid = (k) => (k === 1 ? (nut + fy[0]) / 2 : (fy[k - 2] + fy[k - 1]) / 2);
-    [3, 5, 7, 9, 15].forEach((k) => { if (fy[k - 1]) s += `<circle cx="150" cy="${mid(k)}" r="2.6" fill="#1A1410"/>`; });
-    if (fy[11]) s += `<circle cx="145" cy="${mid(12)}" r="2.4" fill="#1A1410"/><circle cx="155" cy="${mid(12)}" r="2.4" fill="#1A1410"/>`;
-    s += `<rect x="134" y="${nut - 5}" width="32" height="6" rx="1.5" fill="#F4EBD9" stroke="#1A1410" stroke-width="1"/>`;
-    [385, 445].forEach((y) => {
-      s += `<rect x="124" y="${y - 8}" width="52" height="16" rx="4" fill="#1A1410"/>`;
-      for (let i = 0; i < 6; i++) s += `<circle cx="${132 + i * 7.2}" cy="${y}" r="1.8" fill="#B9A88C"/>`;
-    });
-    s += `<rect x="118" y="${bridge - 10}" width="64" height="20" rx="3" fill="#B9A88C" stroke="#1A1410" stroke-width="1.5"/>`;
-    s += `<line x1="198" y1="412" x2="206" y2="430" stroke="#1A1410" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<circle cx="204" cy="470" r="8" fill="#1A1410"/><circle cx="214" cy="497" r="8" fill="#1A1410"/>`;
-    s += `<circle cx="236" cy="518" r="6" fill="#B9A88C" stroke="#1A1410" stroke-width="1.5"/>`;
-    for (let i = 0; i < 6; i++) s += `<line x1="${139 + i * 4.4}" y1="${nut}" x2="${128 + i * 8.8}" y2="${bridge}" stroke="#3A2E22" stroke-width="${0.5 + (5 - i) * 0.14}" opacity=".85"/>`;
-    return s;
+  /* Dibujos: img/criolla.png y img/electrica.png (coordenadas de los puntos en píxeles de la imagen) */
+  const ANAT_IMG = {
+    criolla: { src: 'img/criolla.png', w: 736, h: 1308, view: '0 60 736 1248', r: 30 },
+    electrica: { src: 'img/electrica.png', w: 736, h: 1173, view: '0 0 736 1060', r: 30 },
+  };
+  function anatSvg(type) {
+    const m = ANAT_IMG[type];
+    return `<svg viewBox="${m.view}" class="anat-svg" role="img" aria-label="${ANATOMY[type].label}">
+      <image href="${ROOT}${m.src}" x="0" y="0" width="${m.w}" height="${m.h}"/>`;
   }
   G.anatomy = (el) => {
     let type = 'criolla', sel = 0;
@@ -1155,10 +1133,10 @@
     const draw = () => {
       const a = ANATOMY[type];
       if (sel >= a.parts.length) sel = 0;
-      let s = type === 'criolla' ? svgCriolla() : svgElectrica();
+      let s = anatSvg(type); const r = ANAT_IMG[type].r;
       a.parts.forEach((p, i) => {
-        s += `<g class="anat-dot" data-i="${i}" tabindex="0"><circle cx="${p.x}" cy="${p.y}" r="12" fill="${i === sel ? '#1A1410' : '#FAF4E6'}" stroke="#1A1410" stroke-width="2"/>
-          <text x="${p.x}" y="${p.y + 4.5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="${i === sel ? '#FAF4E6' : '#1A1410'}">${i + 1}</text></g>`;
+        s += `<g class="anat-dot" data-i="${i}" tabindex="0"><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${i === sel ? '#1A1410' : '#FAF4E6'}" stroke="#1A1410" stroke-width="${r / 6}"/>
+          <text x="${p.x}" y="${p.y + r * 0.37}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${r}" font-weight="700" fill="${i === sel ? '#FAF4E6' : '#1A1410'}">${i + 1}</text></g>`;
       });
       fig.innerHTML = s + '</svg>';
       list.innerHTML = a.parts.map((p, i) => `<li><button class="${i === sel ? 'on' : ''}" data-i="${i}"><span>${i + 1}</span>${p.n}</button></li>`).join('');

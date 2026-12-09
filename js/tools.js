@@ -333,7 +333,7 @@
     return list.sort((x, y) => x.span - y.span || x.avg - y.avg);
   };
   G.intervalCalc = (el) => {
-    let a = 0, b = 4, dir = 'up', how = 'mel', unit = 'st', only = 0, pi = 0, filter = 'todos';
+    let a = 0, b = 4, dir = 'up', how = 'mel', unit = 'st', only = 0, pi = 0;
     el.innerHTML = `<div class="icalc-notes">
         <div class="row"><span class="widget-title">1ª nota</span><span class="a-host"></span></div>
         <div class="row mt-1"><span class="widget-title">2ª nota</span><span class="b-host"></span></div>
@@ -344,9 +344,7 @@
         <div class="widget-controls"><span class="small muted">Cuerda de la 1ª nota</span>${seg('only', [[0, 'Todas'], [6, '6ª'], [5, '5ª'], [4, '4ª'], [3, '3ª'], [2, '2ª'], [1, '1ª']], only)}
         <span class="pos-count small mono"></span><button class="btn btn-sm btn-ghost" data-a="prev" type="button">←</button><button class="btn btn-sm btn-ghost" data-a="next" type="button">→</button></div></div>
       <div class="fb-host" data-frets="12" data-readout="off"></div>
-      <p class="pos-where small mt-1"></p>
-      <div class="widget-head mt-3"><span class="widget-title">Los 12 intervalos</span>${seg('cat', [['todos', 'Todos'], ['mayores', 'Mayores'], ['menores', 'Menores'], ['justos', 'Justos'], ['disonantes', 'Disonantes']], filter)}</div>
-      <div class="table-wrap"><table class="table iv-table"><thead><tr><th>Distancia</th><th>Intervalo</th><th>Cifrado</th><th>Proporción</th><th>Referencia (ascendente)</th><th></th></tr></thead><tbody></tbody></table></div>`;
+      <p class="pos-where small mt-1"></p>`;
     const fbo = G.fretboard($('.fb-host', el), { readout: false });
     const semis = () => { const d = dir === 'up' ? mod(b - a) : mod(a - b); return d === 0 ? 12 : d; };
     const dist = (s) => unit === 'st' ? `${s} ${s === 1 ? 'semitono' : 'semitonos'}` : `${s / 2} ${s === 2 ? 'tono' : 'tonos'}`.replace('.5', '½').replace('0½', '½');
@@ -388,16 +386,12 @@
       $('.pos-where', el).innerHTML = p
         ? `1ª nota: ${p.a.s}ª cuerda, ${p.a.f === 0 ? 'al aire' : 'traste ' + p.a.f}. 2ª nota: ${p.b.s}ª cuerda, ${p.b.f === 0 ? 'al aire' : 'traste ' + p.b.f}. Separación: ${p.span} ${p.span === 1 ? 'traste' : 'trastes'}.`
         : 'No hay posiciones cómodas (hasta 4 trastes de separación) con ese filtro. Probá con otra cuerda.';
-      $('tbody', el).innerHTML = IV.map((x) =>
-        `<tr class="${x.st === iv.st ? 'on' : ''} ${filter !== 'todos' && !x.cat.includes(filter) ? 'dim' : ''}" data-st="${x.st}"><td class="mono">${dist(x.st)}</td><td>${x.name}</td><td class="mono">${x.sh}</td><td class="mono">${x.ratio}</td><td>${x.ref} ${ytLink(x)}</td><td><button class="btn btn-sm btn-ghost" type="button">▶</button></td></tr>`).join('');
     };
     el.addEventListener('click', (e) => {
       if (e.target.closest('a.yt-link')) return; // el link abre YouTube sin tocar la fila
       if (e.target.closest('[data-a="play"]')) return playIt();
       if (e.target.closest('[data-a="prev"]')) { pi = Math.max(0, pi - 1); return draw(); }
       if (e.target.closest('[data-a="next"]')) { pi += 1; const n = ivPositions(a, semis(), dir, only).length; if (pi >= n) pi = 0; return draw(); }
-      const tr = e.target.closest('tr[data-st]');
-      if (tr) { const s = +tr.dataset.st; b = dir === 'up' ? mod(a + s) : mod(a - s); pi = 0; draw(); return playIt(); }
       const btn = e.target.closest('[data-seg] button');
       if (!btn) return;
       const name = btn.parentElement.dataset.seg, v = btn.dataset.v;
@@ -407,10 +401,50 @@
       if (name === 'how') how = v;
       if (name === 'unit') unit = v;
       if (name === 'only') { only = +v; pi = 0; }
-      if (name === 'cat') filter = v;
-      ['dir', 'how', 'unit', 'only', 'cat'].forEach((n) => setSeg(el, n, { dir, how, unit, only, cat: filter }[n]));
+      ['dir', 'how', 'unit', 'only'].forEach((n) => setSeg(el, n, { dir, how, unit, only }[n]));
       draw();
       if (name === 'a' || name === 'b' || name === 'dir') playIt();
+    });
+    document.addEventListener('g:names', draw);
+    draw();
+  };
+
+  /* ------------------------------------------------------------------
+     TABLA DE INTERVALOS   data-interval-table
+     Elegís la tónica y muestra los 12 intervalos desde esa nota
+     ------------------------------------------------------------------ */
+  G.intervalTable = (el) => {
+    let a = 0, sel = 0, unit = 'st', filter = 'todos';
+    el.innerHTML = `<div class="row"><span class="widget-title">Tónica</span><span class="t-host"></span></div>
+      <div class="widget-head mt-2"><span class="widget-title">Los 12 intervalos</span>
+        <div class="widget-controls">${seg('cat', [['todos', 'Todos'], ['mayores', 'Mayores'], ['menores', 'Menores'], ['justos', 'Justos'], ['disonantes', 'Disonantes']], filter)}${seg('unit', [['st', 'Semitonos'], ['t', 'Tonos']], unit)}</div></div>
+      <div class="table-wrap"><table class="table iv-table"><thead><tr><th>Distancia</th><th>Intervalo</th><th>Cifrado</th><th class="to-h"></th><th>Proporción</th><th>Referencia (ascendente)</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p class="small muted mt-1">Tocá una fila para escuchar el intervalo: primero las dos notas separadas y después juntas.</p>`;
+    const rootKey = () => keyOf((G.acc() === 'flat' ? FLAT : SHARP)[a]);
+    const spell = (x) => {
+      const tn = spellStep(rootKey(), x.st, x.num - 1);
+      return Math.abs(tn.acc) > 1 ? G.pcName(mod(a + x.st)) : nm(tn);
+    };
+    const dist = (st) => unit === 'st' ? `${st} ${st === 1 ? 'semitono' : 'semitonos'}` : `${st / 2} ${st === 2 ? 'tono' : 'tonos'}`.replace('.5', '½').replace('0½', '½');
+    const play = (st) => { const p1 = 48 + a, p2 = p1 + st; G.seq([p1, p2], 0.6); G.together([p1, p2], { when: 1.45 }); };
+    const draw = () => {
+      $('.t-host', el).innerHTML = rootSeg(a);
+      $('.to-h', el).textContent = `De ${nm(rootKey())} a…`;
+      $('tbody', el).innerHTML = IV.map((x) =>
+        `<tr class="${x.st === sel ? 'on' : ''} ${filter !== 'todos' && !x.cat.includes(filter) ? 'dim' : ''}" data-st="${x.st}"><td class="mono">${dist(x.st)}</td><td>${x.name}</td><td class="mono">${x.sh}</td><td><b>${spell(x)}</b></td><td class="mono">${x.ratio}</td><td>${x.ref} ${ytLink(x)}</td><td><button class="btn btn-sm btn-ghost" type="button" aria-label="Escuchar ${x.name}">▶</button></td></tr>`).join('');
+    };
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('a.yt-link')) return;
+      const tr = e.target.closest('tr[data-st]');
+      if (tr) { sel = +tr.dataset.st; draw(); return play(sel); }
+      const btn = e.target.closest('[data-seg] button');
+      if (!btn) return;
+      const name = btn.parentElement.dataset.seg, v = btn.dataset.v;
+      if (name === 'root') { a = +v; G.play(48 + a); }
+      if (name === 'cat') filter = v;
+      if (name === 'unit') unit = v;
+      setSeg(el, 'cat', filter); setSeg(el, 'unit', unit);
+      draw();
     });
     document.addEventListener('g:names', draw);
     draw();
@@ -755,6 +789,7 @@
   function init() {
     $$('[data-scale-explorer]').forEach((el) => G.scaleExplorer(el));
     $$('[data-interval-calc]').forEach((el) => G.intervalCalc(el));
+    $$('[data-interval-table]').forEach((el) => G.intervalTable(el));
     $$('[data-diatonic]').forEach((el) => G.diatonic(el));
     $$('[data-triads]').forEach((el) => G.triads(el));
     $$('[data-shape]').forEach((el) => G.shape(el));

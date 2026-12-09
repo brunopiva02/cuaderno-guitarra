@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Cuaderno de guitarra</title><link rel="icon" href="../img/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=Geist:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#EDE0C4;color:#1A1410;font:16px/1.5 Geist,system-ui,-apple-system,"Segoe UI",sans-serif}
+form{width:min(380px,88vw);background:#FAF4E6;border:1px solid rgba(26,20,16,.12);border-radius:20px;padding:32px 28px;box-shadow:0 18px 40px -24px rgba(26,20,16,.35)}
+.eb{font:500 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:#A3401D;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.eb:before{content:"";width:22px;height:1px;background:currentColor}
+h1{font:400 34px/1.05 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.02em}h1 em{color:#C4502A}
+p{margin:0 0 20px;color:rgba(26,20,16,.68);font-size:14px}
+input[type=password]{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(26,20,16,.25);background:#fff;color:#1A1410;font-size:16px}
+input[type=password]:focus{outline:2px solid #C4502A;outline-offset:1px}
+label{display:flex;gap:8px;align-items:center;margin:12px 0 20px;font-size:14px;color:rgba(26,20,16,.75)}
+button{width:100%;padding:13px;border:0;border-radius:999px;background:#1A1410;color:#F4EBD9;font-weight:600;font-size:15px;cursor:pointer}
+button:hover{background:#C4502A}
+.err{color:#A3401D;min-height:20px;margin-top:12px;font-size:14px}
+</style></head><body>
+<form id="f"><div class="eb">Acceso alumnos</div><h1>Cuaderno <em>de guitarra.</em></h1><p>Material de clase. Ingresá la contraseña que te pasó tu profe.</p>
+<input type="password" id="pw" autocomplete="current-password" aria-label="Contraseña" autofocus>
+<label><input type="checkbox" id="rec" checked> Recordar en este dispositivo</label>
+<button>Entrar</button><div class="err" id="err" role="alert"></div></form>
+<script>
+(function(){
+var S="Ieqzo1iZm07zsp+icBtvYQ==",I="cMcmLY+Nddp1VHoClWHZew==",C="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",N=310000,M="<!--cuaderno-ok-->",K="cg-key:"+S;
+function b(s){var r=atob(s),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
+function hx(u){return Array.prototype.map.call(u,function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
+function ux(h){var u=new Uint8Array(h.length/2);for(var i=0;i<u.length;i++)u[i]=parseInt(h.substr(i*2,2),16);return u}
+async function derivar(pw){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+ return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:b(S),iterations:N,hash:"SHA-256"},k,256))}
+async function abrir(raw){var k=await crypto.subtle.importKey("raw",raw,{name:"AES-CBC"},false,["decrypt"]);
+ var t=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-CBC",iv:b(I)},k,b(C)));
+ if(t.indexOf(M)!==0)throw 0;return t.slice(M.length)}
+function ir(){var e=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));if(e)e.scrollIntoView()}
+function escribir(h){document.open();document.write(h);document.close();
+ if(location.hash){setTimeout(ir,250);window.addEventListener("load",function(){setTimeout(ir,50)})}}
+function mostrar(h){if(document.readyState==="complete")escribir(h);else window.addEventListener("load",function(){escribir(h)})}
+var guardada=sessionStorage.getItem(K)||localStorage.getItem(K);
+if(guardada){document.documentElement.style.visibility="hidden";
+ abrir(ux(guardada)).then(mostrar,function(){sessionStorage.removeItem(K);localStorage.removeItem(K);document.documentElement.style.visibility=""})}
+document.getElementById("f").addEventListener("submit",async function(e){e.preventDefault();var err=document.getElementById("err");err.textContent="Abriendo…";
+ try{var raw=await derivar(document.getElementById("pw").value);var h=await abrir(raw);
+  sessionStorage.setItem(K,hx(raw));if(document.getElementById("rec").checked)localStorage.setItem(K,hx(raw));mostrar(h)}
+ catch(x){err.textContent="Contraseña incorrecta."}});
+})();
+</script></body></html>
