@@ -620,13 +620,13 @@
     const max = fr.length ? Math.max(...fr) : 0, min = fr.length ? Math.min(...fr) : 0;
     const base = max <= 4 ? 1 : min;
     const rows = Math.max(4, max - base + 1);
-    let s = `<svg viewBox="0 0 162 ${y0 + rows * fh + 30}" role="img" aria-label="${title}">`;
+    let s = `<svg viewBox="${base === 1 ? -4 : -8} 0 162 ${y0 + rows * fh + 30}" role="img" aria-label="${title}">`;
     frets.forEach((f, i) => {
       if (f === 0) s += `<circle cx="${xs[i]}" cy="26" r="5.5" fill="none" stroke="#3A2E22" stroke-width="1.8"/>`;
       if (f < 0) s += `<text x="${xs[i]}" y="31" text-anchor="middle" font-size="15" font-weight="700" fill="#A3401D">×</text>`;
     });
     if (base === 1) s += `<rect x="20" y="${y0 - 5}" width="114" height="6" rx="1" fill="#1A1410"/>`;
-    else s += `<line x1="22" y1="${y0}" x2="132" y2="${y0}" stroke="#6B5A47" stroke-width="1.3"/><text x="147" y="${y0 + fh / 2 + 4}" font-family="JetBrains Mono, monospace" font-size="11" fill="#6B5A47">${base}</text>`;
+    else s += `<line x1="22" y1="${y0}" x2="132" y2="${y0}" stroke="#6B5A47" stroke-width="1.3"/><text class="fret-num" x="6" y="${y0 + fh / 2 + 4}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="#6B5A47">${base}</text>`;
     for (let k = 1; k <= rows; k++) s += `<line x1="22" y1="${y0 + k * fh}" x2="132" y2="${y0 + k * fh}" stroke="#6B5A47" stroke-width="1.3"/>`;
     xs.forEach((x, i) => (s += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + rows * fh}" stroke="#3A2E22" stroke-width="${2.2 - i * 0.25}"/>`));
     if (barre) {

@@ -166,7 +166,7 @@
       label: d.label || 'name',
       show: d.show || 'marked',
       positions: d.positions
-        ? d.positions.split(',').map((p) => { const [s, f, l] = p.split(':'); return { s: +s, f: +f, l }; })
+        ? d.positions.split(',').map((p) => { const [s, f, l, c] = p.split(':'); return { s: +s, f: +f, l, c }; })
         : null,
       readout: d.readout !== 'off',
       extra: [],
@@ -244,7 +244,7 @@
         const cw = f === 0 ? openW : fw;
         let mark = null, label = '';
         const pos = o.positions && o.positions.find((p) => p.s === sn && p.f === f);
-        if (o.positions) { if (pos) { mark = 'n'; label = pos.l !== undefined ? pos.l : G.pcName(pc); } }
+        if (o.positions) { if (pos) { mark = pos.c || 'n'; label = pos.l !== undefined ? pos.l : G.pcName(pc); } }
         else if (o.notes && o.notes.includes(pc)) {
           mark = o.root === pc ? 'root' : 'n';
           label = o.label === 'degree' && o.root !== null ? degreeOf(pc, o.root) : o.label === 'none' ? '' : G.pcName(pc);
@@ -879,28 +879,37 @@
   };
 
   /* ------------------------------------------------------------------
-     RASGUEO CON PROGRESIÓN   data-strum="Em,Am"
+     RASGUEO CON PROGRESIÓN   data-strum="Em,Am"  data-pattern="base|pulso|reggae"
      ------------------------------------------------------------------ */
-  const PATTERN = [
-    { b: '1', d: '↓' }, { b: 'y', d: '' }, { b: '2', d: '↓' }, { b: 'y', d: '↑' },
-    { b: '3', d: '' }, { b: 'y', d: '↑' }, { b: '4', d: '↓' }, { b: 'y', d: '' },
-  ];
+  const toSteps = (s) => s.split('').map((c, i) => ({ b: i % 2 ? 'y' : String(i / 2 + 1), d: c === '.' ? '' : c }));
+  const PATTERNS = {
+    base: { steps: toSteps('↓.↓↑.↑↓.'), help: 'Contá en voz alta “1 y 2 y 3 y 4 y”. La mano derecha baja y sube <b>siempre</b>, como un péndulo: en los puntos (·) pasa por el aire sin tocar las cuerdas.' },
+    pulso: { steps: toSteps('↓.↓.↓.↓.'), help: 'Un rasgueo por pulso, junto con el metrónomo. El acorde queda sonando hasta el siguiente.' },
+    // reggae: solo las cuerdas pisadas y sonido cortado
+    reggae: { steps: toSteps('.↑.↑.↑.↑'), short: 0.07, help: 'La mano baja por el aire en el número y toca al subir, en la “y”. Cada acorde suena corto: enseguida viene el silencio.' },
+  };
   G.strumPlayer = (el) => {
     const chords = (el.dataset.strum || 'Em,Am').split(',');
+    const P = PATTERNS[el.dataset.pattern] || PATTERNS.base, PATTERN = P.steps;
+    const midis = (c) => {
+      const fretted = CHORDS[c].frets.map((f, i) => (f > 0 ? STR[6 - i] + f : null)).filter((x) => x !== null);
+      return P.short && fretted.length >= 3 ? fretted : G.chordMidis(c);
+    };
+    const title = el.dataset.title || `Tocar ${chords.join(' → ')}`;
     el.innerHTML = `<div class="two-col" style="align-items:center;gap:28px">
         <div class="row" style="gap:22px"><div class="chord-now">${chords[0]}<small>${CHORDS[chords[0]].name}</small></div>
         <div class="muted small next">Después: ${chords[1] || chords[0]}</div></div>
         <div class="widget-controls" style="justify-content:flex-end"><label class="bpm">BPM <input type="range" min="50" max="120" value="70"><output>70</output></label>
         <label class="small row" style="gap:6px"><input type="checkbox" class="clk" checked> metrónomo</label>
-        <button class="btn" data-a="go">▶ Tocar ${chords.join(' → ')}</button></div></div>
+        <button class="btn" data-a="go">▶ ${title}</button></div></div>
       <div class="beat-grid mt-2">${PATTERN.map((p, i) => `<div class="beat ${p.d ? '' : 'rest'}" data-i="${i}"><span class="n">${p.b}</span><span class="d">${p.d || '·'}</span></div>`).join('')}</div>
-      <p class="small muted mt-1">Contá en voz alta “1 y 2 y 3 y 4 y”. La mano derecha baja y sube <b>siempre</b>, como un péndulo: en los puntos (·) pasa por el aire sin tocar las cuerdas.</p>`;
+      <p class="small muted mt-1">${P.help}</p>`;
     const now = $('.chord-now', el), next = $('.next', el), range = $('input[type=range]', el), out = $('output', el), go = $('[data-a="go"]', el);
     const loop = G.loop({
       bpm: 70, subdiv: 2, steps: 8 * chords.length,
       onStep(i, when, ms) {
         const ci = Math.floor(i / 8), k = i % 8, c = chords[ci], p = PATTERN[k];
-        if (p.d) G.strum(G.chordMidis(c), { when, dir: p.d === '↑' ? 'up' : 'down', vel: k === 0 ? 0.9 : 0.72, spread: 0.022 });
+        if (p.d) G.strum(midis(c), { when, dir: p.d === '↑' ? 'up' : 'down', vel: P.short ? 1.2 : k === 0 ? 0.9 : 0.72, spread: P.short ? 0.008 : 0.022, dur: P.short });
         if ($('.clk', el).checked && k % 2 === 0) G.click(k === 0, when);
         setTimeout(() => {
           if (!loop.running) return;
@@ -913,7 +922,7 @@
     });
     range.addEventListener('input', () => { out.textContent = range.value; loop.setBpm(+range.value); });
     go.addEventListener('click', () => {
-      if (loop.running) { loop.stop(); go.textContent = `▶ Tocar ${chords.join(' → ')}`; }
+      if (loop.running) { loop.stop(); go.textContent = `▶ ${title}`; }
       else { loop.setBpm(+range.value); loop.start(); go.textContent = '■ Parar'; }
     });
   };

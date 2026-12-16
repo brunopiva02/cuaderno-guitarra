@@ -482,7 +482,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(2
 .seg.roots button { min-width: 38px; padding: 7px 8px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--ink-soft); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
-.dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; border: 1px solid rgba(26,20,16,.35); }
+i.dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; border: 1px solid rgba(26,20,16,.35); }
 .dot.root { background: #C4502A; border-color: #C4502A; }
 .dot.third { background: #D4A155; border-color: #D4A155; }
 .dot.fifth { background: #557039; border-color: #557039; }
@@ -603,3 +603,25 @@ a.card.is-done { border-color: rgba(79,122,58,.45); }
 .game-config summary { cursor: pointer; font: 600 14px/1.4 var(--sans); color: var(--oxido-text); padding: 6px 0; }
 .play-target { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .pt-note { font-family: var(--serif); font-weight: 400; font-size: 54px; line-height: 1; color: var(--espresso); }
+
+/* ---------- Cifrado armónico (acordes por compás) ---------- */
+.chart { background: var(--crema); border: 1px solid var(--line-strong); border-radius: 18px; padding: 22px 24px; }
+.chart-head { display: flex; flex-wrap: wrap; gap: 6px 20px; font: 500 12px/1.4 var(--mono); letter-spacing: .06em; color: var(--ink-soft); padding-bottom: 14px; border-bottom: 1px solid var(--line-strong); }
+.chart .part { display: grid; grid-template-columns: 170px minmax(0,1fr); gap: 18px; align-items: center; margin-top: 20px; }
+.chart .part-name { font-weight: 700; }
+.chart .part-name small { display: block; font-weight: 400; color: var(--ink-soft); }
+.bars { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-right: 2px solid var(--ink); }
+.bars + .bars { margin-top: 12px; }
+.bars span { border-left: 2px solid var(--ink); padding: 8px 0 8px 18px; font: 500 28px/1.2 "Fraunces", serif; color: var(--ink); }
+.bars.end, .bars.rep { border-right-width: 5px; }
+.bars.rep span:first-child { border-left-width: 5px; }
+.bars.rep::before, .bars.rep::after { content: ":"; position: absolute; top: 50%; transform: translateY(-54%); font: 700 26px/1 var(--mono); color: var(--oxido); }
+.bars.rep::before { left: 4px; }
+.bars.rep::after { right: 1px; }
+.chart-form { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+.chart-form b { margin-right: 8px; }
+@media (max-width: 640px) {
+  .chart { padding: 18px 16px; }
+  .chart .part { grid-template-columns: 1fr; gap: 8px; }
+  .bars span { font-size: 24px; }
+}
